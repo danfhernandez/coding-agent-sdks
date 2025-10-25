@@ -44,7 +44,7 @@ export default function ClaudeCodeDocsPage() {
                 LEGACY
               </span>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">@anthropic-ai/claude-code v2.0.0</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">@anthropic-ai/claude-code v2.0.27</p>
           </div>
           <div className="flex gap-2">
             <Link href="/agent-sdk-docs">

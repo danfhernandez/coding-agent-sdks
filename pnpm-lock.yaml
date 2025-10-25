@@ -58,8 +58,8 @@ importers:
         specifier: ^0.1.27
         version: 0.1.27(zod@4.1.12)
       '@anthropic-ai/claude-code':
-        specifier: 2.0.0
-        version: 2.0.0
+        specifier: 2.0.27
+        version: 2.0.27
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.1.16
@@ -100,8 +100,8 @@ packages:
     peerDependencies:
       zod: ^3.24.1
 
-  '@anthropic-ai/claude-code@2.0.0':
-    resolution: {integrity: sha512-qUaM1d2NeOshOZfHyh54gaFRwTE4+peNhHARYxUz3QPG5vbm2jp70tFING79laoCEK/LEOxeE5zwJpxVep856w==}
+  '@anthropic-ai/claude-code@2.0.27':
+    resolution: {integrity: sha512-Ml4tnBeJu+K7MUFLTg8q7U2BE39Vx2D+KI7t86QnFX/K90c58ekFDUUDnfAp1PqTe9vRms6vARJiWzNxrePinA==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -2418,7 +2418,7 @@ snapshots:
       '@img/sharp-linux-x64': 0.33.5
       '@img/sharp-win32-x64': 0.33.5
 
-  '@anthropic-ai/claude-code@2.0.0':
+  '@anthropic-ai/claude-code@2.0.27':
     optionalDependencies:
       '@img/sharp-darwin-arm64': 0.33.5
       '@img/sharp-darwin-x64': 0.33.5

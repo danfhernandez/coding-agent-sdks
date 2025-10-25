@@ -6,7 +6,10 @@
 
 ```bash
 # Requires Node.js 18+
-npm install @anthropic-ai/claude-code@2.0.0
+npm install @anthropic-ai/claude-code@latest
+
+# Or install specific version (2.0.27 is latest)
+npm install @anthropic-ai/claude-code@2.0.27
 ```
 
 **Note:** The SDK bundles the Claude Code CLI binary (8.9 MB) directly in the npm package. No separate installation required. The SDK spawns this binary as a subprocess when you call `query()`.
