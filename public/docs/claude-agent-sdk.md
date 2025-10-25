@@ -1,6 +1,3 @@
-> **✓ RECOMMENDED:** Use this package for all new projects.
-> Migrating from Claude Code SDK? See the [Migration Guide](#migration-from-claude-code-sdk) below.
-
 ## Installation
 
 ```bash

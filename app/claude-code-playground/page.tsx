@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { SDKHeader } from "@/components/sdk-header";
+import { HeaderNav } from "@/components/header-nav";
 
 type SDKMessage = {
   type: string;
@@ -21,6 +21,7 @@ type Settings = {
   maxThinkingTokens: number;
   allowedTools: string;
   disallowedTools: string;
+  env: string;
 };
 
 export default function ClaudeCodePlayground() {
@@ -51,6 +52,7 @@ export default function ClaudeCodePlayground() {
       maxThinkingTokens: 10000,
       allowedTools: "",
       disallowedTools: "",
+      env: "",
     };
   });
 
@@ -94,6 +96,7 @@ export default function ClaudeCodePlayground() {
           maxThinkingTokens: settings.maxThinkingTokens || undefined,
           allowedTools: settings.allowedTools || undefined,
           disallowedTools: settings.disallowedTools || undefined,
+          env: settings.env || undefined,
         }),
       });
 
@@ -144,21 +147,17 @@ export default function ClaudeCodePlayground() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-black">
-      <div className="sticky top-0 z-10 bg-zinc-50 dark:bg-zinc-900 pt-6 pb-2 px-8">
-        <SDKHeader
-          currentSDK="claude-code"
-          currentView="playground"
-          title="Claude Code SDK"
-          version="@anthropic-ai/claude-code v2.0.0"
-        />
-      </div>
+    <div className="flex flex-col h-screen bg-white dark:bg-zinc-900">
+      <HeaderNav currentSDK="claude-code" />
 
-      <div className="fixed inset-0 top-[110px] flex">
-        {/* Left 2/3 - Output and Chat */}
-        <div className="w-2/3 flex flex-col px-8">
-          {/* Output area - scrollable, takes remaining space */}
-          <div className="flex-1 overflow-auto mb-4 min-h-0">
+      <div className="flex-1 flex overflow-hidden">
+        <div className="max-w-7xl mx-auto px-8 py-8 flex gap-8 flex-1">
+          {/* Left 2/3 - Output and Chat */}
+          <div className="w-2/3 flex flex-col min-h-0">
+            <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Output</h3>
+
+            {/* Output area - scrollable, takes remaining space */}
+            <div className="flex-1 overflow-auto mb-4 min-h-0">
               {error && (
                 <Card className="p-6 mb-4 bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
                   <h2 className="text-lg font-semibold mb-2 text-red-900 dark:text-red-100">Error</h2>
@@ -185,8 +184,8 @@ export default function ClaudeCodePlayground() {
               )}
             </div>
 
-          {/* Chat input - sticky at bottom of left area */}
-          <form onSubmit={handleSubmit} className="flex-shrink-0 pb-8">
+            {/* Chat input */}
+            <form onSubmit={handleSubmit} className="flex-shrink-0">
             <div className="relative">
               <Textarea
                 id="prompt"
@@ -213,13 +212,13 @@ export default function ClaudeCodePlayground() {
                 </Button>
               </div>
             </div>
-          </form>
-        </div>
+            </form>
+          </div>
 
-        {/* Right 1/3 - Settings */}
-        <div className="w-1/3 overflow-auto px-8 py-4">
-          <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50">Settings</h3>
-          <div className="space-y-4">
+          {/* Right 1/3 - Settings */}
+          <div className="w-1/3 flex flex-col min-h-0">
+            <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Settings</h3>
+            <div className="space-y-4 overflow-auto flex-1">
               <div>
                 <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
                   model
@@ -341,7 +340,34 @@ export default function ClaudeCodePlayground() {
                   placeholder="Additional context..."
                 />
               </div>
+
+              <div>
+                <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
+                  Current ANTHROPIC_API_KEY
+                </label>
+                <input
+                  type="text"
+                  value={process.env.ANTHROPIC_API_KEY || ''}
+                  readOnly
+                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700"
+                  placeholder="Not set"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
+                  Override ANTHROPIC_API_KEY
+                </label>
+                <input
+                  type="text"
+                  value={settings.env || ''}
+                  onChange={(e) => updateSettings({ ...settings, env: e.target.value })}
+                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  placeholder="sk-ant-..."
+                />
+              </div>
             </div>
+          </div>
         </div>
       </div>
     </div>

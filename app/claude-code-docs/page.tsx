@@ -1,6 +1,6 @@
 "use client";
 
-import { SDKHeader } from "@/components/sdk-header";
+import { HeaderNav } from "@/components/header-nav";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useEffect, useState } from "react";
@@ -23,36 +23,78 @@ const customAtomOneLight = {
 
 export default function ClaudeCodeDocsPage() {
   const [markdown, setMarkdown] = useState("");
+  const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([]);
 
   useEffect(() => {
     fetch("/docs/claude-code-sdk.md")
       .then((res) => res.text())
-      .then((text) => setMarkdown(text));
+      .then((text) => {
+        setMarkdown(text);
+
+        // Parse headings for table of contents
+        const headingRegex = /^(#{2,3})\s+(.+)$/gm;
+        const matches = [];
+        let match;
+
+        while ((match = headingRegex.exec(text)) !== null) {
+          const level = match[1].length;
+          const text = match[2];
+          const id = text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+          matches.push({ id, text, level });
+        }
+
+        setHeadings(matches);
+      });
   }, []);
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-black p-8">
-      <main className="max-w-6xl mx-auto">
-        <SDKHeader
-          currentSDK="claude-code"
-          currentView="docs"
-          title="Claude Code SDK"
-          version="@anthropic-ai/claude-code v2.0.0"
-        />
+  const scrollToSection = (id: string) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
-        <div className="markdown-content">
-          <ReactMarkdown
+  return (
+    <div className="min-h-screen bg-white dark:bg-zinc-900">
+      <HeaderNav currentSDK="claude-code" />
+
+      <main className="max-w-7xl mx-auto px-8 pt-4 pb-8">
+        <div className="flex gap-8">
+          {/* Table of Contents */}
+          <div className="w-48 flex-shrink-0 sticky top-20 self-start max-h-[calc(100vh-6rem)] overflow-auto pt-8">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-3">On this page</h3>
+            <nav className="space-y-1">
+              {headings.map((heading) => (
+                <button
+                  key={heading.id}
+                  onClick={() => scrollToSection(heading.id)}
+                  className={`block text-left text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer ${
+                    heading.level === 3 ? 'pl-3' : ''
+                  }`}
+                >
+                  {heading.text}
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          {/* Content */}
+          <div className="markdown-content flex-1">
+            <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
-              h1: ({ children }) => (
-                <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 mb-4 mt-8 first:mt-0">{children}</h1>
-              ),
-              h2: ({ children }) => (
-                <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-2 mt-8 pb-1.5 border-b border-zinc-200 dark:border-zinc-800">{children}</h2>
-              ),
-              h3: ({ children }) => (
-                <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1 mt-4">{children}</h3>
-              ),
+              h1: ({ children }) => {
+                const id = String(children).toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+                return <h1 id={id} className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 mb-4 mt-8 first:mt-0">{children}</h1>;
+              },
+              h2: ({ children }) => {
+                const id = String(children).toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+                return <h2 id={id} className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-2 mt-8 pb-1.5 border-b border-zinc-200 dark:border-zinc-800">{children}</h2>;
+              },
+              h3: ({ children }) => {
+                const id = String(children).toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+                return <h3 id={id} className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1 mt-4">{children}</h3>;
+              },
               h4: ({ children }) => (
                 <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1 mt-3">{children}</h4>
               ),
@@ -124,7 +166,8 @@ export default function ClaudeCodeDocsPage() {
             }}
           >
             {markdown}
-          </ReactMarkdown>
+            </ReactMarkdown>
+          </div>
         </div>
       </main>
     </div>

@@ -12,7 +12,8 @@ export async function POST(request: NextRequest) {
     systemPrompt,
     cwd,
     allowedTools,
-    disallowedTools
+    disallowedTools,
+    env
   } = await request.json();
 
   if (!prompt) {
@@ -26,6 +27,11 @@ export async function POST(request: NextRequest) {
   const stream = new ReadableStream({
     async start(controller) {
       try {
+        // Set API key if provided
+        if (env) {
+          process.env.ANTHROPIC_API_KEY = env;
+        }
+
         const options: any = {
           model: model || "claude-sonnet-4-5",
           maxTurns: maxTurns || 10,
@@ -52,7 +58,12 @@ export async function POST(request: NextRequest) {
 
         controller.enqueue(encoder.encode(JSON.stringify(metadata) + "\n"));
 
-        for await (const message of query(prompt, options)) {
+        const result = query(prompt, options);
+        if (!result) {
+          throw new Error("Query function returned undefined. Check if ANTHROPIC_API_KEY is set.");
+        }
+
+        for await (const message of result) {
           const data = JSON.stringify(message) + "\n";
           controller.enqueue(encoder.encode(data));
         }
