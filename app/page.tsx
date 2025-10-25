@@ -321,11 +321,23 @@ export default function Home() {
             Codex SDK Playground
           </h1>
           <div className="flex gap-2">
-            <Link href="/docs">
-              <Button variant="outline" size="sm">
-                View Docs
-              </Button>
-            </Link>
+            <div className="flex gap-1 border border-zinc-300 dark:border-zinc-700 rounded-md p-1">
+              <Link href="/docs">
+                <Button variant="ghost" size="sm" className="h-7 text-xs">
+                  Codex SDK
+                </Button>
+              </Link>
+              <Link href="/agent-sdk-docs">
+                <Button variant="ghost" size="sm" className="h-7 text-xs">
+                  Agent SDK
+                </Button>
+              </Link>
+              <Link href="/claude-code-docs">
+                <Button variant="ghost" size="sm" className="h-7 text-xs">
+                  Claude Code
+                </Button>
+              </Link>
+            </div>
             {threadId && (
               <Button
                 onClick={handleNewConversation}
