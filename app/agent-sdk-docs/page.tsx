@@ -1,7 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { SDKHeader } from "@/components/sdk-header";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useEffect, useState } from "react";
@@ -32,33 +31,14 @@ export default function AgentSDKDocsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-zinc-950 p-6">
+    <div className="min-h-screen bg-gradient-to-b from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-black p-8">
       <main className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-200 dark:border-zinc-800">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-                Claude Agent SDK API Reference
-              </h1>
-              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
-                RECOMMENDED
-              </span>
-            </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">@anthropic-ai/claude-agent-sdk v0.1.27</p>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/claude-code-docs">
-              <Button variant="outline" size="sm">
-                View Legacy SDK
-              </Button>
-            </Link>
-            <Link href="/">
-              <Button variant="outline" size="sm">
-                ← Playground
-              </Button>
-            </Link>
-          </div>
-        </div>
+        <SDKHeader
+          currentSDK="agent"
+          currentView="docs"
+          title="Claude Agent SDK"
+          version="@anthropic-ai/claude-agent-sdk v0.1.27"
+        />
 
         <div className="markdown-content">
           <ReactMarkdown

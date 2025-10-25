@@ -1,35 +1,22 @@
-> **⚠️ DEPRECATED:** This package has been renamed to `@anthropic-ai/claude-agent-sdk`.
-> For new projects, use the [Claude Agent SDK](/agent-sdk-docs) instead.
-> See the [Migration Guide](#migration-guide) below for upgrade instructions.
-
 ## Installation
 
 ```bash
 # Requires Node.js 18+
-# ⚠️ IMPORTANT: Use v2.0.0 - later versions (2.0.1+) are broken and missing SDK files
 npm install @anthropic-ai/claude-code@2.0.0
 ```
 
-> **⚠️ WARNING:** Versions 2.0.1 through 2.0.27 have a packaging bug where `sdk.d.ts` and `sdk.mjs` files are missing from the published package. Always use **v2.0.0** which is the last working version.
-
-**Note:** The SDK bundles the Claude Code CLI binary (8.9 MB) directly in the npm package. No separate installation required. The SDK spawns this binary as a subprocess when you call `query()`.
+> **Note:** Use v2.0.0 specifically - versions 2.0.1+ have packaging bugs.
 
 ## Authentication
 
 ```typescript
-// Set the ANTHROPIC_API_KEY environment variable
+// API Key
 export ANTHROPIC_API_KEY=sk-ant-...
 
-// The SDK will automatically use this key
-```
-
-### Alternative Authentication Methods
-
-```typescript
-// Bedrock integration
+// Alternative: Bedrock
 export CLAUDE_CODE_USE_BEDROCK=1
 
-// Vertex AI integration
+// Alternative: Vertex AI
 export CLAUDE_CODE_USE_VERTEX=1
 ```
 
@@ -37,10 +24,9 @@ export CLAUDE_CODE_USE_VERTEX=1
 
 ```typescript
 // Main function for querying Claude Code
-query(params: {
-  prompt: string | AsyncIterable<SDKUserMessage>;
-  options?: Options;
-}): Query
+import { query } from '@anthropic-ai/claude-code';
+
+query(prompt: string | AsyncIterable<SDKUserMessage>, options?: Options): Query
 
 // Options:
 type Options = {
@@ -74,7 +60,7 @@ type Options = {
   strictMcpConfig?: boolean;
 }
 
-// Query interface (AsyncGenerator):
+// Query (AsyncGenerator):
 interface Query extends AsyncGenerator<SDKMessage, void> {
   interrupt(): Promise<void>;
   setPermissionMode(mode: PermissionMode): Promise<void>;
@@ -85,99 +71,39 @@ interface Query extends AsyncGenerator<SDKMessage, void> {
 }
 
 // Example:
-import { query } from '@anthropic-ai/claude-code';
-
-const response = query({
-  prompt: "Help me debug this test failure",
-  options: {
-    model: 'claude-sonnet-4-5',
-    cwd: '/path/to/project',
-    customSystemPrompt: 'You are an expert debugger'
-  }
+const response = query("Debug this test", {
+  model: 'claude-sonnet-4-5',
+  cwd: '/path/to/project',
+  maxTurns: 10
 });
 
 for await (const message of response) {
-  console.log(message.type, message);
+  if (message.type === 'result' && message.subtype === 'success') {
+    console.log(message.result);
+  }
 }
 ```
 
-## Options
+## Types
 
-### System Prompts
-
-```typescript
-// Custom system prompt (replaces default)
-options: {
-  customSystemPrompt: "You are a helpful coding assistant"
-}
-
-// Append to default system prompt
-options: {
-  appendSystemPrompt: "Additional context: This is a React project"
-}
-```
-
-### Permission Control
+### PermissionMode
 
 ```typescript
 type PermissionMode = 'default' | 'acceptEdits' | 'bypassPermissions' | 'plan';
 
-// Permission callback for custom control
+// Custom permission callback
 type CanUseTool = (
   toolName: string,
   input: Record<string, unknown>,
-  options: {
-    signal: AbortSignal;
-    suggestions?: PermissionUpdate[];
-  }
+  options: { signal: AbortSignal; suggestions?: PermissionUpdate[] }
 ) => Promise<PermissionResult>;
 
 type PermissionResult =
   | { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: PermissionUpdate[] }
   | { behavior: 'deny'; message: string; interrupt?: boolean };
-
-// Example:
-options: {
-  permissionMode: 'default',
-  canUseTool: async (toolName, input, { signal, suggestions }) => {
-    if (toolName === 'bash' && input.command?.includes('rm -rf')) {
-      return {
-        behavior: 'deny',
-        message: 'Destructive commands are not allowed',
-        interrupt: true
-      };
-    }
-    return {
-      behavior: 'allow',
-      updatedInput: input
-    };
-  }
-}
 ```
 
-### Session Management
-
-```typescript
-// Resume existing session
-options: {
-  resume: 'session-123',
-  continue: true
-}
-
-// Fork session to new ID
-options: {
-  resume: 'session-123',
-  forkSession: true
-}
-
-// Resume from specific message
-options: {
-  resume: 'session-123',
-  resumeSessionAt: 'msg_abc123'
-}
-```
-
-### MCP Servers
+### MCP Server Config
 
 ```typescript
 type McpServerConfig =
@@ -185,21 +111,27 @@ type McpServerConfig =
   | { type: 'sse'; url: string; headers?: Record<string, string> }
   | { type: 'http'; url: string; headers?: Record<string, string> }
   | { type: 'sdk'; name: string; instance: McpServer };
+```
 
-// Example:
-options: {
-  mcpServers: {
-    'github': {
-      command: 'npx',
-      args: ['-y', '@modelcontextprotocol/server-github'],
-      env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN }
-    },
-    'custom': {
-      type: 'http',
-      url: 'http://localhost:8080/mcp'
-    }
-  }
-}
+### Hook Events
+
+```typescript
+type HookEvent =
+  | "PreToolUse"
+  | "PostToolUse"
+  | "Notification"
+  | "UserPromptSubmit"
+  | "SessionStart"
+  | "SessionEnd"
+  | "Stop"
+  | "SubagentStop"
+  | "PreCompact";
+
+type HookCallback = (
+  input: HookInput,
+  toolUseID: string | undefined,
+  options: { signal: AbortSignal }
+) => Promise<HookJSONOutput>;
 ```
 
 ## Message Types
@@ -233,7 +165,7 @@ type SDKAssistantMessage = {
   parent_tool_use_id: string | null;
 }
 
-// Result message (union of success/error subtypes)
+// Result message
 type SDKResultMessage =
   | {
       uuid: UUID;
@@ -244,20 +176,10 @@ type SDKResultMessage =
       duration_api_ms: number;
       is_error: boolean;
       num_turns: number;
-      result: string;  // Only present in success
+      result: string;
       total_cost_usd: number;
       usage: NonNullableUsage;
-      modelUsage: {
-        [modelName: string]: {
-          inputTokens: number;
-          outputTokens: number;
-          cacheReadInputTokens: number;
-          cacheCreationInputTokens: number;
-          webSearchRequests: number;
-          costUSD: number;
-          contextWindow: number;
-        };
-      };
+      modelUsage: Record<string, ModelUsage>;
       permission_denials: Array<{
         tool_name: string;
         tool_use_id: string;
@@ -273,20 +195,9 @@ type SDKResultMessage =
       duration_api_ms: number;
       is_error: boolean;
       num_turns: number;
-      // No 'result' field in error subtypes
       total_cost_usd: number;
       usage: NonNullableUsage;
-      modelUsage: {
-        [modelName: string]: {
-          inputTokens: number;
-          outputTokens: number;
-          cacheReadInputTokens: number;
-          cacheCreationInputTokens: number;
-          webSearchRequests: number;
-          costUSD: number;
-          contextWindow: number;
-        };
-      };
+      modelUsage: Record<string, ModelUsage>;
       permission_denials: Array<{
         tool_name: string;
         tool_use_id: string;
@@ -294,7 +205,7 @@ type SDKResultMessage =
       }>;
     }
 
-// System initialization message
+// System message
 type SDKSystemMessage = {
   uuid: UUID;
   session_id: string;
@@ -320,7 +231,7 @@ type SDKPartialAssistantMessage = {
   parent_tool_use_id: string | null;
 }
 
-// Compact boundary (context reduction)
+// Compact boundary
 type SDKCompactBoundaryMessage = {
   uuid: UUID;
   session_id: string;
@@ -331,44 +242,36 @@ type SDKCompactBoundaryMessage = {
     pre_tokens: number;
   };
 }
-```
 
-## Tools
-
-All available tool input schemas:
-
-```typescript
-type ToolInputSchemas =
-  | AgentInput
-  | BashInput
-  | BashOutputInput
-  | ExitPlanModeInput
-  | FileEditInput
-  | FileReadInput
-  | FileWriteInput
-  | GlobInput
-  | GrepInput
-  | KillShellInput
-  | ListMcpResourcesInput
-  | McpInput
-  | NotebookEditInput
-  | ReadMcpResourceInput
-  | TodoWriteInput
-  | WebFetchInput
-  | WebSearchInput;
-```
-
-### File Operations
-
-```typescript
-// Read file
-type FileReadInput = {
-  file_path: string;  // Absolute path
-  offset?: number;    // Start line (optional)
-  limit?: number;     // Number of lines (optional)
+// Usage types
+type NonNullableUsage = {
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens: number;
+  cache_read_input_tokens: number;
 }
 
-// Edit file
+type ModelUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadInputTokens: number;
+  cacheCreationInputTokens: number;
+  webSearchRequests: number;
+  costUSD: number;
+  contextWindow: number;
+}
+```
+
+## Tool Schemas
+
+```typescript
+// File Operations
+type FileReadInput = {
+  file_path: string;
+  offset?: number;
+  limit?: number;
+}
+
 type FileEditInput = {
   file_path: string;
   old_string: string;
@@ -376,39 +279,32 @@ type FileEditInput = {
   replace_all?: boolean;
 }
 
-// Write file
 type FileWriteInput = {
   file_path: string;
   content: string;
 }
 
-// Search files by pattern
 type GlobInput = {
   pattern: string;
   path?: string;
 }
 
-// Search file contents
 type GrepInput = {
   pattern: string;
   path?: string;
   glob?: string;
   output_mode?: "content" | "files_with_matches" | "count";
-  "-B"?: number;  // Context before
-  "-A"?: number;  // Context after
-  "-C"?: number;  // Context both
-  "-n"?: boolean; // Line numbers
-  "-i"?: boolean; // Case insensitive
-  type?: string;  // File type
+  "-B"?: number;
+  "-A"?: number;
+  "-C"?: number;
+  "-n"?: boolean;
+  "-i"?: boolean;
+  type?: string;
   head_limit?: number;
   multiline?: boolean;
 }
-```
 
-### Command Execution
-
-```typescript
-// Run bash command
+// Command Execution
 type BashInput = {
   command: string;
   timeout?: number;
@@ -416,35 +312,27 @@ type BashInput = {
   run_in_background?: boolean;
 }
 
-// Get background shell output
 type BashOutputInput = {
   bash_id: string;
-  filter?: string;  // Regex filter
+  filter?: string;
 }
 
-// Kill background shell
 type KillShellInput = {
   shell_id: string;
 }
-```
 
-### Subagents
-
-```typescript
+// Subagents
 type AgentInput = {
-  description: string;  // Short task description
-  prompt: string;       // Task for agent to perform
-  subagent_type: string; // Type of specialized agent
+  description: string;
+  prompt: string;
+  subagent_type: string;
 }
 
 type ExitPlanModeInput = {
-  plan: string;  // Markdown plan for user approval
+  plan: string;
 }
-```
 
-### Notebook Operations
-
-```typescript
+// Notebook
 type NotebookEditInput = {
   notebook_path: string;
   cell_id?: string;
@@ -452,14 +340,11 @@ type NotebookEditInput = {
   cell_type?: "code" | "markdown";
   edit_mode?: "replace" | "insert" | "delete";
 }
-```
 
-### Web Operations
-
-```typescript
+// Web
 type WebFetchInput = {
   url: string;
-  prompt: string;  // What to extract from page
+  prompt: string;
 }
 
 type WebSearchInput = {
@@ -467,11 +352,8 @@ type WebSearchInput = {
   allowed_domains?: string[];
   blocked_domains?: string[];
 }
-```
 
-### MCP Resources
-
-```typescript
+// MCP
 type ListMcpResourcesInput = {
   server?: string;
 }
@@ -480,11 +362,14 @@ type ReadMcpResourceInput = {
   server: string;
   uri: string;
 }
-```
 
-### Todo List
+type McpInput = {
+  server: string;
+  tool: string;
+  args: Record<string, unknown>;
+}
 
-```typescript
+// Todo
 type TodoWriteInput = {
   todos: Array<{
     content: string;
@@ -500,8 +385,8 @@ type TodoWriteInput = {
 import { tool, createSdkMcpServer } from '@anthropic-ai/claude-code';
 import { z } from 'zod';
 
-// Create a custom tool
-const customTool = tool(
+// Define a tool
+const deployTool = tool(
   'deploy',
   'Deploy application to production',
   {
@@ -509,263 +394,26 @@ const customTool = tool(
     skipTests: z.boolean().optional()
   },
   async (args, extra) => {
-    // Tool implementation
-    console.log(`Deploying to ${args.environment}`);
     return {
       content: [{
         type: 'text',
-        text: `Deployed successfully to ${args.environment}`
+        text: `Deployed to ${args.environment}`
       }]
     };
   }
 );
 
-// Create MCP server with tools
+// Create MCP server
 const mcpServer = createSdkMcpServer({
   name: 'deployment-tools',
   version: '1.0.0',
-  tools: [customTool]
+  tools: [deployTool]
 });
 
 // Use in query
-const response = query({
-  prompt: "Deploy to staging",
-  options: {
-    mcpServers: {
-      'deployment': mcpServer
-    }
+query("Deploy to staging", {
+  mcpServers: {
+    'deployment': mcpServer
   }
 });
 ```
-
-## Hooks
-
-```typescript
-type HookEvent =
-  | "PreToolUse"
-  | "PostToolUse"
-  | "Notification"
-  | "UserPromptSubmit"
-  | "SessionStart"
-  | "SessionEnd"
-  | "Stop"
-  | "SubagentStop"
-  | "PreCompact";
-
-type HookCallback = (
-  input: HookInput,
-  toolUseID: string | undefined,
-  options: { signal: AbortSignal }
-) => Promise<HookJSONOutput>;
-
-// Example: Log all tool uses
-options: {
-  hooks: {
-    PreToolUse: [{
-      hooks: [async (input, toolUseID, { signal }) => {
-        console.log(`About to use tool: ${input.tool_name}`);
-        return { continue: true };
-      }]
-    }],
-    PostToolUse: [{
-      hooks: [async (input, toolUseID, { signal }) => {
-        console.log(`Tool ${input.tool_name} completed`);
-        return { continue: true };
-      }]
-    }]
-  }
-}
-```
-
-## Example Usage
-
-```typescript
-import { query } from '@anthropic-ai/claude-code';
-
-// Basic streaming query
-const response = query({
-  prompt: "Help me debug this test failure",
-  options: {
-    model: 'claude-sonnet-4-5',
-    cwd: '/path/to/project'
-  }
-});
-
-for await (const message of response) {
-  switch (message.type) {
-    case 'system':
-      if (message.subtype === 'init') {
-        console.log('Session initialized:', message.session_id);
-        console.log('Available tools:', message.tools);
-      }
-      break;
-
-    case 'assistant':
-      console.log('Assistant:', message.message.content);
-      break;
-
-    case 'result':
-      if (message.subtype === 'success') {
-        console.log('Final result:', message.result);
-        console.log('Cost: $' + message.total_cost_usd.toFixed(4));
-        console.log('Tokens:', message.usage);
-      }
-      break;
-
-    case 'stream_event':
-      // Handle streaming events
-      break;
-  }
-}
-```
-
-### Multi-turn Conversation
-
-```typescript
-async function* userMessages() {
-  yield {
-    session_id: 'session-123',
-    type: 'user',
-    message: {
-      role: 'user',
-      content: 'Debug the test'
-    },
-    parent_tool_use_id: null
-  };
-
-  // Wait for some condition, then send follow-up
-  await someCondition();
-
-  yield {
-    session_id: 'session-123',
-    type: 'user',
-    message: {
-      role: 'user',
-      content: 'Now fix the issue'
-    },
-    parent_tool_use_id: null
-  };
-}
-
-const response = query({
-  prompt: userMessages(),
-  options: {
-    model: 'claude-sonnet-4-5'
-  }
-});
-
-for await (const message of response) {
-  // Process messages
-}
-```
-
-### With Custom Permissions
-
-```typescript
-const response = query({
-  prompt: "Refactor the codebase",
-  options: {
-    model: 'claude-sonnet-4-5',
-    permissionMode: 'default',
-    canUseTool: async (toolName, input, { signal, suggestions }) => {
-      // Require approval for file writes
-      if (toolName === 'file_write') {
-        const approved = await askUser(`Write to ${input.file_path}?`);
-        if (!approved) {
-          return {
-            behavior: 'deny',
-            message: 'User denied file write permission'
-          };
-        }
-        // Apply suggestions for "always allow"
-        return {
-          behavior: 'allow',
-          updatedInput: input,
-          updatedPermissions: suggestions
-        };
-      }
-      return {
-        behavior: 'allow',
-        updatedInput: input
-      };
-    }
-  }
-});
-```
-
-## Migration Guide
-
-### Migrating to Claude Agent SDK
-
-The Claude Code SDK has been renamed to **Claude Agent SDK**. Here's how to migrate:
-
-#### 1. Update Package
-
-```bash
-# Uninstall old package
-npm uninstall @anthropic-ai/claude-code
-
-# Install new package
-npm install @anthropic-ai/claude-agent-sdk
-```
-
-#### 2. Update Imports
-
-```typescript
-// Before
-import { query, tool, createSdkMcpServer } from '@anthropic-ai/claude-code';
-
-// After
-import { query, tool, createSdkMcpServer } from '@anthropic-ai/claude-agent-sdk';
-```
-
-#### 3. Update System Prompts
-
-```typescript
-// Before (Claude Code 2.0.0)
-options: {
-  customSystemPrompt: "You are a helpful assistant",
-  appendSystemPrompt: "Additional context"
-}
-
-// After (Agent SDK)
-options: {
-  systemPrompt: "You are a helpful assistant"
-  // OR use preset with append
-  systemPrompt: {
-    type: 'preset',
-    preset: 'claude_code',
-    append: 'Additional context'
-  }
-}
-```
-
-#### 4. New Features in Agent SDK
-
-The Agent SDK adds several new features:
-
-- **Agents:** Define custom agent types with specialized prompts
-- **Plugins:** Load plugins to extend capabilities
-- **Skills:** Custom skills for specific tasks
-- **Settings Sources:** Control which config files to load
-- **Enhanced Permissions:** More granular control options
-
-See the [Claude Agent SDK documentation](/agent-sdk-docs) for details.
-
-### Breaking Changes
-
-1. **System Prompt API Changed:** `customSystemPrompt` and `appendSystemPrompt` replaced by single `systemPrompt` field
-2. **Settings Loading:** No longer auto-loads from filesystem by default
-3. **Package Name:** Must update all imports to `@anthropic-ai/claude-agent-sdk`
-
-### What Stays the Same
-
-- ✓ `query()` function signature
-- ✓ All 18 tool schemas
-- ✓ Message types (with additions)
-- ✓ Permission system
-- ✓ Hook system
-- ✓ MCP integration
-- ✓ Custom tool creation
-
-**For full Agent SDK documentation, see [Claude Agent SDK](/agent-sdk-docs).**

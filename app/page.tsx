@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import Link from "next/link";
+import { SDKHeader } from "@/components/sdk-header";
 
 // Thread Item Types
 type AgentMessageItem = {
@@ -314,146 +314,126 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-black p-8">
-      <main className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
-            Codex SDK Playground
-          </h1>
-          <div className="flex gap-2">
-            <div className="flex gap-1 border border-zinc-300 dark:border-zinc-700 rounded-md p-1">
-              <Link href="/docs">
-                <Button variant="ghost" size="sm" className="h-7 text-xs">
-                  Codex SDK
-                </Button>
-              </Link>
-              <Link href="/agent-sdk-docs">
-                <Button variant="ghost" size="sm" className="h-7 text-xs">
-                  Agent SDK
-                </Button>
-              </Link>
-              <Link href="/claude-code-docs">
-                <Button variant="ghost" size="sm" className="h-7 text-xs">
-                  Claude Code
-                </Button>
-              </Link>
-            </div>
-            {threadId && (
-              <Button
-                onClick={handleNewConversation}
-                variant="outline"
-                size="sm"
-              >
-                New Conversation
-              </Button>
+    <div className="min-h-screen bg-gradient-to-b from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-black">
+      <div className="sticky top-0 z-10 bg-zinc-50 dark:bg-zinc-900 pt-6 pb-2 px-8">
+        <SDKHeader
+          currentSDK="codex"
+          currentView="playground"
+          title="Codex SDK"
+          version="@openai/codex-sdk v0.49.0"
+        />
+      </div>
+
+      <div className="fixed inset-0 top-[110px] flex">
+        {/* Left 2/3 - Output and Chat */}
+        <div className="w-2/3 flex flex-col px-8">
+          {/* Output area - scrollable, takes remaining space */}
+          <div className="flex-1 overflow-auto mb-4 min-h-0">
+            {error && (
+              <Card className="p-6 mb-4 bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
+                <h2 className="text-lg font-semibold mb-2 text-red-900 dark:text-red-100">Error</h2>
+                <p className="text-red-700 dark:text-red-300">{error}</p>
+              </Card>
             )}
-          </div>
-        </div>
 
-        {/* Settings - Always visible */}
-        <div className="mb-6 grid grid-cols-3 gap-4 items-end">
-          <div>
-            <label className="block text-xs font-medium mb-1 text-zinc-600 dark:text-zinc-400">
-              Model
-            </label>
-            <input
-              type="text"
-              value={settings.model}
-              onChange={(e) => updateSettings({ ...settings, model: e.target.value })}
-              className="w-full px-3 py-1.5 text-sm border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
-              placeholder="claude-sonnet-4-5"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium mb-1 text-zinc-600 dark:text-zinc-400">
-              Sandbox Mode
-            </label>
-            <select
-              value={settings.sandboxMode}
-              onChange={(e) => updateSettings({ ...settings, sandboxMode: e.target.value as any })}
-              className="w-full px-3 py-1.5 text-sm border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
-            >
-              <option value="read-only">Read Only</option>
-              <option value="workspace-write">Workspace Write</option>
-              <option value="danger-full-access">Full Access</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={settings.skipGitRepoCheck}
-                onChange={(e) => updateSettings({ ...settings, skipGitRepoCheck: e.target.checked })}
-                className="w-4 h-4"
-              />
-              <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Skip Git Check
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 mb-6">
-          <div>
-            <label htmlFor="prompt" className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300">
-              {threadId ? "Continue conversation" : "Enter your prompt"}
-            </label>
-            <Textarea
-              id="prompt"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder={threadId ? "Ask a follow-up question..." : "E.g., Write a function to calculate factorial"}
-              className="min-h-[120px]"
-              disabled={loading}
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button type="submit" disabled={loading || !prompt.trim()}>
-              {loading ? "Processing..." : threadId ? "Continue" : "Submit"}
-            </Button>
-            {threadId && (
-              <Button
-                type="button"
-                onClick={handleNewConversation}
-                variant="outline"
-                disabled={loading}
-              >
-                Start Over
-              </Button>
-            )}
-          </div>
-        </form>
-
-        {error && (
-          <Card className="p-6 mb-8 bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
-            <h2 className="text-lg font-semibold mb-2 text-red-900 dark:text-red-100">Error</h2>
-            <p className="text-red-700 dark:text-red-300">{error}</p>
-          </Card>
-        )}
-
-        {events.length > 0 && (
-          <div className="space-y-4">
-
-            <Card className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                  Raw Events ({events.length})
-                </h2>
-                {threadId && (
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                    Thread: {threadId}
-                  </span>
-                )}
+            {events.length > 0 && (
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                    Raw Events ({events.length})
+                  </h2>
+                  {threadId && (
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+                      Thread: {threadId}
+                    </span>
+                  )}
+                </div>
+                <pre className="bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 p-4 rounded-lg overflow-x-auto text-xs max-h-[600px] overflow-y-auto font-mono">
+                  {JSON.stringify(events, null, 2)}
+                </pre>
               </div>
-              <pre className="bg-zinc-900 dark:bg-black text-zinc-100 dark:text-zinc-300 p-4 rounded-lg overflow-x-auto text-xs max-h-[600px] overflow-y-auto font-mono">
-                {JSON.stringify(events, null, 2)}
-              </pre>
-            </Card>
+            )}
           </div>
-        )}
-      </main>
+
+          {/* Chat input - sticky at bottom of left area */}
+          <form onSubmit={handleSubmit} className="flex-shrink-0 pb-8">
+            <div className="relative">
+              <Textarea
+                id="prompt"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder={threadId ? "Ask a follow-up question..." : "E.g., Write a function to calculate factorial"}
+                className="min-h-[120px] pr-24"
+                disabled={loading}
+              />
+              <div className="absolute bottom-2 right-2 flex gap-2">
+                {threadId && (
+                  <Button
+                    type="button"
+                    onClick={handleNewConversation}
+                    variant="outline"
+                    size="sm"
+                    disabled={loading}
+                  >
+                    Start Over
+                  </Button>
+                )}
+                <Button type="submit" size="sm" disabled={loading || !prompt.trim()}>
+                  {loading ? "Processing..." : threadId ? "Continue" : "Send"}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        {/* Right 1/3 - Settings */}
+        <div className="w-1/3 overflow-auto px-8 py-4">
+          <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50">Settings</h3>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
+                model
+              </label>
+              <input
+                type="text"
+                value={settings.model}
+                onChange={(e) => updateSettings({ ...settings, model: e.target.value })}
+                className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                placeholder="claude-sonnet-4-5"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
+                sandboxMode
+              </label>
+              <select
+                value={settings.sandboxMode}
+                onChange={(e) => updateSettings({ ...settings, sandboxMode: e.target.value as any })}
+                className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+              >
+                <option value="read-only">read-only</option>
+                <option value="workspace-write">workspace-write</option>
+                <option value="danger-full-access">danger-full-access</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={settings.skipGitRepoCheck}
+                  onChange={(e) => updateSettings({ ...settings, skipGitRepoCheck: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
+                  skipGitRepoCheck
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
