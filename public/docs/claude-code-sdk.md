@@ -9,6 +9,8 @@
 npm install @anthropic-ai/claude-code@2.0.0
 ```
 
+**Note:** The SDK bundles the Claude Code CLI binary (8.9 MB) directly in the npm package. No separate installation required. The SDK spawns this binary as a subprocess when you call `query()`.
+
 ## Authentication
 
 ```typescript

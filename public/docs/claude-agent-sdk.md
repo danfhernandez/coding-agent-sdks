@@ -8,6 +8,8 @@
 npm install @anthropic-ai/claude-agent-sdk
 ```
 
+**Note:** The SDK bundles the Claude Agent CLI binary (9.5 MB) directly in the npm package. No separate installation required. The SDK spawns this binary as a subprocess when you call `query()`.
+
 ## Authentication
 
 ```typescript
