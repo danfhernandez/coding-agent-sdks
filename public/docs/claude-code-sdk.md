@@ -6,11 +6,11 @@
 
 ```bash
 # Requires Node.js 18+
-npm install @anthropic-ai/claude-code@latest
-
-# Or install specific version (2.0.27 is latest)
-npm install @anthropic-ai/claude-code@2.0.27
+# ⚠️ IMPORTANT: Use v2.0.0 - later versions (2.0.1+) are broken and missing SDK files
+npm install @anthropic-ai/claude-code@2.0.0
 ```
+
+> **⚠️ WARNING:** Versions 2.0.1 through 2.0.27 have a packaging bug where `sdk.d.ts` and `sdk.mjs` files are missing from the published package. Always use **v2.0.0** which is the last working version.
 
 **Note:** The SDK bundles the Claude Code CLI binary (8.9 MB) directly in the npm package. No separate installation required. The SDK spawns this binary as a subprocess when you call `query()`.
 
@@ -233,36 +233,66 @@ type SDKAssistantMessage = {
   parent_tool_use_id: string | null;
 }
 
-// Result message (success or error)
-type SDKResultMessage = {
-  uuid: UUID;
-  session_id: string;
-  type: 'result';
-  subtype: 'success' | 'error_max_turns' | 'error_during_execution';
-  duration_ms: number;
-  duration_api_ms: number;
-  is_error: boolean;
-  num_turns: number;
-  result?: string;
-  total_cost_usd: number;
-  usage: NonNullableUsage;
-  modelUsage: {
-    [modelName: string]: {
-      inputTokens: number;
-      outputTokens: number;
-      cacheReadInputTokens: number;
-      cacheCreationInputTokens: number;
-      webSearchRequests: number;
-      costUSD: number;
-      contextWindow: number;
-    };
-  };
-  permission_denials: Array<{
-    tool_name: string;
-    tool_use_id: string;
-    tool_input: Record<string, unknown>;
-  }>;
-}
+// Result message (union of success/error subtypes)
+type SDKResultMessage =
+  | {
+      uuid: UUID;
+      session_id: string;
+      type: 'result';
+      subtype: 'success';
+      duration_ms: number;
+      duration_api_ms: number;
+      is_error: boolean;
+      num_turns: number;
+      result: string;  // Only present in success
+      total_cost_usd: number;
+      usage: NonNullableUsage;
+      modelUsage: {
+        [modelName: string]: {
+          inputTokens: number;
+          outputTokens: number;
+          cacheReadInputTokens: number;
+          cacheCreationInputTokens: number;
+          webSearchRequests: number;
+          costUSD: number;
+          contextWindow: number;
+        };
+      };
+      permission_denials: Array<{
+        tool_name: string;
+        tool_use_id: string;
+        tool_input: Record<string, unknown>;
+      }>;
+    }
+  | {
+      uuid: UUID;
+      session_id: string;
+      type: 'result';
+      subtype: 'error_max_turns' | 'error_during_execution';
+      duration_ms: number;
+      duration_api_ms: number;
+      is_error: boolean;
+      num_turns: number;
+      // No 'result' field in error subtypes
+      total_cost_usd: number;
+      usage: NonNullableUsage;
+      modelUsage: {
+        [modelName: string]: {
+          inputTokens: number;
+          outputTokens: number;
+          cacheReadInputTokens: number;
+          cacheCreationInputTokens: number;
+          webSearchRequests: number;
+          costUSD: number;
+          contextWindow: number;
+        };
+      };
+      permission_denials: Array<{
+        tool_name: string;
+        tool_use_id: string;
+        tool_input: Record<string, unknown>;
+      }>;
+    }
 
 // System initialization message
 type SDKSystemMessage = {
