@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Coding Agent SDK Playground
+
+A Next.js playground for testing and comparing coding agent SDKs, including:
+- [OpenAI Codex SDK](https://github.com/openai/codex-sdk) (v0.49.0)
+- [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk)
+- [Claude Code SDK](https://github.com/anthropics/claude-code)
+
+## Features
+
+- Interactive chat interface for sending prompts to coding agents
+- Real-time streaming of agent events (commands, file changes, tool calls, etc.)
+- Session metadata display (auth method, API key, model, SDK version)
+- Configurable settings (model selection, sandbox mode, git repo checks)
+- Support for continuing conversations across multiple turns
+- Event visualization with color-coded types
 
 ## Getting Started
 
-First, run the development server:
-
+1. Set your OpenAI API key:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+export OPENAI_API_KEY=sk-...
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Install dependencies:
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Run the development server:
+```bash
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-## Learn More
+## Usage
 
-To learn more about Next.js, take a look at the following resources:
+- Enter a prompt in the text area (e.g., "Write a function to calculate factorial")
+- Click **Send** to start a new conversation
+- View real-time events in the output panel
+- Use **Continue** to add follow-up prompts to the same thread
+- Click **Start Over** to begin a new conversation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Configuration
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The settings panel allows you to configure:
+- **model**: Which model to use (default: `claude-sonnet-4-5`)
+- **sandboxMode**: File access level (`read-only`, `workspace-write`, `danger-full-access`)
+- **skipGitRepoCheck**: Skip git repository validation
+- **Override OPENAI_API_KEY**: Use a different API key for testing
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Settings are automatically saved to localStorage.
