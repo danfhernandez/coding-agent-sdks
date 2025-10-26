@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
-  const { prompt, codexOutput, agentOutput, claudeCodeOutput } = await request.json();
+  const { prompt, codexOutput, agentOutput, claudeCodeOutput, previousAnalysis } = await request.json();
 
   if (!prompt) {
     return new Response(
@@ -19,7 +19,33 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const analysisPrompt = `You are analyzing the outputs of three different AI coding agent SDKs in response to the same prompt.
+  let analysisPrompt: string;
+
+  if (previousAnalysis) {
+    // Follow-up question
+    analysisPrompt = `You previously provided this analysis of three SDK outputs:
+
+${previousAnalysis}
+
+The SDK outputs being analyzed are:
+
+CODEX SDK OUTPUT:
+${JSON.stringify(codexOutput, null, 2)}
+
+AGENT SDK OUTPUT:
+${JSON.stringify(agentOutput, null, 2)}
+
+CLAUDE CODE SDK OUTPUT:
+${JSON.stringify(claudeCodeOutput, null, 2)}
+
+The user has a follow-up question:
+
+${prompt}
+
+Answer the question concisely using the SDK outputs and your previous analysis. Be factual and specific. Use markdown formatting.`;
+  } else {
+    // Initial analysis
+    analysisPrompt = `You are analyzing the outputs of three different AI coding agent SDKs in response to the same prompt.
 
 User's Original Prompt:
 ${prompt}
@@ -57,6 +83,7 @@ Create a comparison table with columns for each SDK:
 In 3-5 bullet points, note the most significant structural or behavioral differences. Be brief and specific.
 
 Keep it short and scannable. Use exact numbers.`;
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -70,7 +97,7 @@ Keep it short and scannable. Use exact numbers.`;
             "anthropic-version": "2023-06-01",
           },
           body: JSON.stringify({
-            model: "claude-3-7-sonnet-20250219",
+            model: "claude-3-5-haiku-20241022",
             max_tokens: 2000,
             messages: [
               {

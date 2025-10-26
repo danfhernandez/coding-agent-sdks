@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import ReactMarkdown from "react-markdown";
@@ -77,6 +77,17 @@ export default function ComparePage() {
   const [showAnalysisModal, setShowAnalysisModal] = useState(false);
   const [showRawMarkdown, setShowRawMarkdown] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [followUpQuestion, setFollowUpQuestion] = useState("");
+  const [followUpLoading, setFollowUpLoading] = useState(false);
+
+  const analysisContentRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom when summary changes
+  useEffect(() => {
+    if (analysisContentRef.current && summary) {
+      analysisContentRef.current.scrollTop = analysisContentRef.current.scrollHeight;
+    }
+  }, [summary]);
 
   const [codexSettings, setCodexSettings] = useState<CodexSettings>(() => {
     if (typeof window !== "undefined") {
@@ -430,6 +441,62 @@ export default function ComparePage() {
     }
   };
 
+  const handleFollowUpQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!followUpQuestion.trim()) return;
+
+    setFollowUpLoading(true);
+    const question = followUpQuestion;
+    const currentSummary = summary; // Capture current summary before state updates
+    setFollowUpQuestion("");
+
+    try {
+      // Add separator and question header before follow-up answer
+      setSummary(prev => prev + `\n\n---\n\n## ${question}\n\n`);
+
+      const res = await fetch("/api/analyze-differences", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompt: question,
+          previousAnalysis: currentSummary,
+          codexOutput: codexOutput.messages,
+          agentOutput: agentOutput.messages,
+          claudeCodeOutput: claudeCodeOutput.messages,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Error: ${res.statusText}`);
+      }
+
+      const reader = res.body?.getReader();
+      if (!reader) {
+        throw new Error("No reader available");
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+      const questionHeader = currentSummary + `\n\n---\n\n## ${question}\n\n`;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        buffer += chunk;
+        setSummary(questionHeader + buffer);
+      }
+
+      setFollowUpLoading(false);
+    } catch (err) {
+      setSummaryError(err instanceof Error ? err.message : "An error occurred");
+      setFollowUpLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const currentPrompt = prompt;
@@ -439,6 +506,8 @@ export default function ComparePage() {
     setSummaryError(null);
     setShowRawMarkdown(false);
     setCopied(false);
+    setFollowUpQuestion("");
+    setFollowUpLoading(false);
 
     // Run all three SDKs in parallel and collect their outputs
     const [codexMsgs, agentMsgs, claudeCodeMsgs] = await Promise.all([
@@ -463,9 +532,17 @@ export default function ComparePage() {
           {/* Codex SDK */}
           <div className="flex flex-col min-h-0">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                Codex SDK
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                  Codex SDK
+                </h2>
+                {codexOutput.loading && (
+                  <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 text-sm">
+                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-zinc-400 border-t-transparent"></div>
+                    <span>Running...</span>
+                  </div>
+                )}
+              </div>
               <Button
                 onClick={() => setShowCodexSettings(true)}
                 variant="outline"
@@ -480,9 +557,6 @@ export default function ComparePage() {
                   Error: {codexOutput.error}
                 </div>
               )}
-              {codexOutput.loading && (
-                <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>
-              )}
               {codexOutput.messages.length > 0 && (
                 <pre className="text-zinc-900 dark:text-zinc-100 text-xs font-mono whitespace-pre-wrap break-words">
                   {JSON.stringify(codexOutput.messages, null, 2)}
@@ -494,9 +568,17 @@ export default function ComparePage() {
           {/* Agent SDK */}
           <div className="flex flex-col min-h-0">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                Agent SDK
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                  Agent SDK
+                </h2>
+                {agentOutput.loading && (
+                  <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 text-sm">
+                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-zinc-400 border-t-transparent"></div>
+                    <span>Running...</span>
+                  </div>
+                )}
+              </div>
               <Button
                 onClick={() => setShowAgentSettings(true)}
                 variant="outline"
@@ -511,9 +593,6 @@ export default function ComparePage() {
                   Error: {agentOutput.error}
                 </div>
               )}
-              {agentOutput.loading && (
-                <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>
-              )}
               {agentOutput.messages.length > 0 && (
                 <pre className="text-zinc-900 dark:text-zinc-100 text-xs font-mono whitespace-pre-wrap break-words">
                   {JSON.stringify(agentOutput.messages, null, 2)}
@@ -525,9 +604,17 @@ export default function ComparePage() {
           {/* Claude Code SDK */}
           <div className="flex flex-col min-h-0">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                Claude Code SDK
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                  Claude Code SDK
+                </h2>
+                {claudeCodeOutput.loading && (
+                  <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 text-sm">
+                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-zinc-400 border-t-transparent"></div>
+                    <span>Running...</span>
+                  </div>
+                )}
+              </div>
               <Button
                 onClick={() => setShowClaudeCodeSettings(true)}
                 variant="outline"
@@ -541,9 +628,6 @@ export default function ComparePage() {
                 <div className="text-red-600 dark:text-red-400 mb-2">
                   Error: {claudeCodeOutput.error}
                 </div>
-              )}
-              {claudeCodeOutput.loading && (
-                <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>
               )}
               {claudeCodeOutput.messages.length > 0 && (
                 <pre className="text-zinc-900 dark:text-zinc-100 text-xs font-mono whitespace-pre-wrap break-words">
@@ -835,9 +919,10 @@ export default function ComparePage() {
 
       {/* Analysis Modal */}
       {showAnalysisModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-8" onClick={() => setShowAnalysisModal(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
+        <div className="fixed inset-0 backdrop-blur-sm bg-black/20 dark:bg-black/40 flex items-center justify-center z-50 p-8" onClick={() => setShowAnalysisModal(false)}>
+          <div className="bg-white dark:bg-zinc-900 rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between p-6 pb-4 border-b border-zinc-300 dark:border-zinc-700">
               <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
                 SDK Comparison Analysis
               </h3>
@@ -864,50 +949,75 @@ export default function ComparePage() {
               </div>
             </div>
 
-            {summaryError && (
-              <div className="text-red-600 dark:text-red-400 mb-4">
-                Error: {summaryError}
-              </div>
-            )}
+            {/* Scrollable Content */}
+            <div ref={analysisContentRef} className="flex-1 overflow-auto p-6">
+              {summaryError && (
+                <div className="text-red-600 dark:text-red-400 mb-4">
+                  Error: {summaryError}
+                </div>
+              )}
 
-            {summaryLoading && (
-              <div className="text-zinc-600 dark:text-zinc-400 text-center py-8">
-                Analyzing differences...
-              </div>
-            )}
+              {summaryLoading && (
+                <div className="text-zinc-600 dark:text-zinc-400 text-center py-8">
+                  Analyzing differences...
+                </div>
+              )}
 
-            {summary && (
-              <div>
-                {showRawMarkdown ? (
-                  <pre className="bg-zinc-100 dark:bg-zinc-800 p-4 rounded-lg overflow-auto text-sm font-mono text-zinc-900 dark:text-zinc-100 whitespace-pre-wrap">
-                    {summary}
-                  </pre>
-                ) : (
-                  <div className="text-zinc-900 dark:text-zinc-100 text-sm prose dark:prose-invert max-w-none">
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm]}
-                      rehypePlugins={[rehypeRaw]}
-                      components={{
-                        h2: ({node, ...props}) => <h2 className="text-base font-bold mt-4 mb-2 text-zinc-900 dark:text-zinc-50" {...props} />,
-                        h3: ({node, ...props}) => <h3 className="text-sm font-semibold mt-3 mb-2 text-zinc-900 dark:text-zinc-50" {...props} />,
-                        ul: ({node, ...props}) => <ul className="list-disc list-inside mb-3 space-y-1 ml-3 text-sm" {...props} />,
-                        ol: ({node, ...props}) => <ol className="list-decimal list-inside mb-3 space-y-1 ml-3 text-sm" {...props} />,
-                        li: ({node, ...props}) => <li className="ml-2 text-sm" {...props} />,
-                        p: ({node, ...props}) => <p className="mb-3 text-sm leading-relaxed" {...props} />,
-                        strong: ({node, ...props}) => <strong className="font-semibold text-zinc-900 dark:text-zinc-50" {...props} />,
-                        code: ({node, inline, ...props}: any) =>
-                          inline ?
-                            <code className="bg-zinc-200 dark:bg-zinc-700 px-1 py-0.5 rounded text-xs font-mono" {...props} /> :
-                            <code className="block bg-zinc-200 dark:bg-zinc-700 p-2 rounded text-xs font-mono overflow-x-auto mb-3" {...props} />,
-                        table: ({node, ...props}) => <table className="w-full border-collapse mb-3 text-sm" {...props} />,
-                        th: ({node, ...props}) => <th className="border border-zinc-300 dark:border-zinc-600 px-2 py-1 bg-zinc-100 dark:bg-zinc-700 font-semibold text-left text-sm" {...props} />,
-                        td: ({node, ...props}) => <td className="border border-zinc-300 dark:border-zinc-600 px-2 py-1 text-sm" {...props} />,
-                      }}
-                    >
+              {summary && (
+                <div>
+                  {showRawMarkdown ? (
+                    <pre className="bg-zinc-100 dark:bg-zinc-800 p-4 rounded-lg overflow-auto text-sm font-mono text-zinc-900 dark:text-zinc-100 whitespace-pre-wrap">
                       {summary}
-                    </ReactMarkdown>
+                    </pre>
+                  ) : (
+                    <div className="text-zinc-900 dark:text-zinc-100 text-sm prose dark:prose-invert max-w-none">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeRaw]}
+                        components={{
+                          h2: ({node, ...props}) => <h2 className="text-base font-bold mt-4 mb-2 text-zinc-900 dark:text-zinc-50" {...props} />,
+                          h3: ({node, ...props}) => <h3 className="text-sm font-semibold mt-3 mb-2 text-zinc-900 dark:text-zinc-50" {...props} />,
+                          ul: ({node, ...props}) => <ul className="list-disc list-inside mb-3 space-y-1 ml-3 text-sm" {...props} />,
+                          ol: ({node, ...props}) => <ol className="list-decimal list-inside mb-3 space-y-1 ml-3 text-sm" {...props} />,
+                          li: ({node, ...props}) => <li className="ml-2 text-sm" {...props} />,
+                          p: ({node, ...props}) => <p className="mb-3 text-sm leading-relaxed" {...props} />,
+                          strong: ({node, ...props}) => <strong className="font-semibold text-zinc-900 dark:text-zinc-50" {...props} />,
+                          code: ({node, inline, ...props}: any) =>
+                            inline ?
+                              <code className="bg-zinc-200 dark:bg-zinc-700 px-1 py-0.5 rounded text-xs font-mono" {...props} /> :
+                              <code className="block bg-zinc-200 dark:bg-zinc-700 p-2 rounded text-xs font-mono overflow-x-auto mb-3" {...props} />,
+                          table: ({node, ...props}) => <table className="w-full border-collapse mb-3 text-sm" {...props} />,
+                          th: ({node, ...props}) => <th className="border border-zinc-300 dark:border-zinc-600 px-2 py-1 bg-zinc-100 dark:bg-zinc-700 font-semibold text-left text-sm" {...props} />,
+                          td: ({node, ...props}) => <td className="border border-zinc-300 dark:border-zinc-600 px-2 py-1 text-sm" {...props} />,
+                        }}
+                      >
+                        {summary}
+                      </ReactMarkdown>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Sticky Footer with Follow-up Input */}
+            {summary && !summaryLoading && (
+              <div className="border-t border-zinc-300 dark:border-zinc-700 p-6 pt-4 bg-white dark:bg-zinc-900">
+                <form onSubmit={handleFollowUpQuestion}>
+                  <div className="relative">
+                    <Textarea
+                      value={followUpQuestion}
+                      onChange={(e) => setFollowUpQuestion(e.target.value)}
+                      placeholder="Ask a follow-up question about the analysis..."
+                      className="min-h-[60px] pr-24 text-sm"
+                      disabled={followUpLoading}
+                    />
+                    <div className="absolute bottom-2 right-2">
+                      <Button type="submit" size="sm" disabled={followUpLoading || !followUpQuestion.trim()}>
+                        {followUpLoading ? "Asking..." : <ArrowUp className="w-4 h-4" />}
+                      </Button>
+                    </div>
                   </div>
-                )}
+                </form>
               </div>
             )}
           </div>
