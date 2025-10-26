@@ -244,6 +244,7 @@ export default function Home() {
           model: settings.model,
           sandboxMode: settings.sandboxMode,
           skipGitRepoCheck: settings.skipGitRepoCheck,
+          apiKey: settings.env || undefined, // Send API key override if provided
         }),
       });
 
@@ -331,6 +332,44 @@ export default function Home() {
               <Card className="p-6 mb-4 bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
                 <h2 className="text-lg font-semibold mb-2 text-red-900 dark:text-red-100">Error</h2>
                 <p className="text-red-700 dark:text-red-300">{error}</p>
+              </Card>
+            )}
+
+            {metadata && (
+              <Card className="p-4 mb-4 bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+                <h2 className="text-sm font-semibold mb-3 text-blue-900 dark:text-blue-100">Session Metadata</h2>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="font-mono text-zinc-600 dark:text-zinc-400">Auth Method:</span>
+                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.auth_method}</p>
+                  </div>
+                  <div>
+                    <span className="font-mono text-zinc-600 dark:text-zinc-400">API Key:</span>
+                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5 truncate" title={metadata.api_key_prefix}>
+                      {metadata.api_key_prefix}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="font-mono text-zinc-600 dark:text-zinc-400">Model:</span>
+                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.model}</p>
+                  </div>
+                  <div>
+                    <span className="font-mono text-zinc-600 dark:text-zinc-400">Sandbox Mode:</span>
+                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.sandbox_mode}</p>
+                  </div>
+                  <div>
+                    <span className="font-mono text-zinc-600 dark:text-zinc-400">SDK Version:</span>
+                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.sdk_version}</p>
+                  </div>
+                  {threadId && (
+                    <div>
+                      <span className="font-mono text-zinc-600 dark:text-zinc-400">Thread ID:</span>
+                      <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5 truncate" title={threadId}>
+                        {threadId}
+                      </p>
+                    </div>
+                  )}
+                </div>
               </Card>
             )}
 
