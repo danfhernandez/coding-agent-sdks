@@ -23,12 +23,21 @@ type Settings = {
   env: string;
 };
 
+type Metadata = {
+  sdk: string;
+  version: string;
+  model: string;
+  permissionMode: string;
+  resuming: boolean;
+};
+
 export default function AgentPlayground() {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<SDKMessage[]>([]);
   const [allMessages, setAllMessages] = useState<SDKMessage[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [metadata, setMetadata] = useState<Metadata | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(() => {
     if (typeof window !== "undefined") {
@@ -65,6 +74,7 @@ export default function AgentPlayground() {
     setSessionId(null);
     setMessages([]);
     setAllMessages([]);
+    setMetadata(null);
     setPrompt("");
   };
 
@@ -122,13 +132,19 @@ export default function AgentPlayground() {
           if (line.trim()) {
             try {
               const message = JSON.parse(line);
-              setMessages((prev) => [...prev, message]);
-              setAllMessages((prev) => [...prev, message]);
 
-              // Extract session ID from sdk_system message
-              if (message.type === "sdk_system" && message.sessionId) {
+              // Handle metadata separately
+              if (message.type === "metadata") {
+                setMetadata(message);
+              } else if (message.type === "sdk_system" && message.sessionId) {
+                // Extract session ID from sdk_system message
                 setSessionId(message.sessionId);
+              } else {
+                // Only add non-system/non-metadata messages to the display
+                setMessages((prev) => [...prev, message]);
               }
+
+              setAllMessages((prev) => [...prev, message]);
             } catch (parseError) {
               console.error("Failed to parse message:", line, parseError);
             }
@@ -149,12 +165,83 @@ export default function AgentPlayground() {
 
       <div className="flex-1 flex overflow-hidden">
         <div className="max-w-7xl mx-auto px-8 py-8 flex gap-8 flex-1">
-          {/* Left 2/3 - Output and Chat */}
-          <div className="w-2/3 flex flex-col min-h-0">
-            <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Output</h3>
+          {/* Left column - Session Metadata */}
+          <div className="w-1/6 flex flex-col min-h-0">
+            <h2 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Session</h2>
+            <div className="space-y-3 text-xs overflow-auto">
+              {metadata && (
+                <>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      SDK
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.sdk}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      Version
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.version}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      Model
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.model}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      Permission Mode
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.permissionMode}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      Resuming
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.resuming ? "Yes" : "No"}
+                    </span>
+                  </div>
+                </>
+              )}
+              {sessionId && (
+                <div>
+                  <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                    Session ID
+                  </label>
+                  <span className="font-mono text-zinc-700 dark:text-zinc-300 break-all">
+                    {sessionId}
+                  </span>
+                </div>
+              )}
+              {messages.length > 0 && (
+                <div>
+                  <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                    Messages
+                  </label>
+                  <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                    {messages.length}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Middle column - Output and Chat */}
+          <div className="w-1/2 flex flex-col min-h-0">
+            <h2 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Output</h2>
 
             {/* Output area - scrollable, takes remaining space */}
-            <div className="flex-1 overflow-auto mb-4 min-h-0">
+            <div className="flex-1 overflow-auto mb-4 min-h-0 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800">
               {error && (
                 <Card className="p-6 mb-4 bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
                   <h2 className="text-lg font-semibold mb-2 text-red-900 dark:text-red-100">Error</h2>
@@ -163,21 +250,9 @@ export default function AgentPlayground() {
               )}
 
               {messages.length > 0 && (
-                <div className="p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                      SDK Messages ({messages.length})
-                    </h2>
-                    {sessionId && (
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                        Session: {sessionId.slice(0, 8)}...
-                      </span>
-                    )}
-                  </div>
-                  <pre className="bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 p-4 rounded-lg overflow-x-auto text-xs max-h-[600px] overflow-y-auto font-mono">
-                    {JSON.stringify(messages, null, 2)}
-                  </pre>
-                </div>
+                <pre className="text-zinc-900 dark:text-zinc-100 p-4 text-xs h-full font-mono whitespace-pre-wrap break-words">
+                  {JSON.stringify(messages, null, 2)}
+                </pre>
               )}
             </div>
 
@@ -214,7 +289,7 @@ export default function AgentPlayground() {
 
           {/* Right 1/3 - Settings */}
           <div className="w-1/3 flex flex-col min-h-0">
-            <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Settings</h3>
+            <h2 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Settings</h2>
             <div className="space-y-4 overflow-auto flex-1">
               <div>
                 <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
@@ -224,7 +299,7 @@ export default function AgentPlayground() {
                   type="text"
                   value={settings.model}
                   onChange={(e) => updateSettings({ ...settings, model: e.target.value })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   placeholder="claude-sonnet-4-5"
                 />
               </div>
@@ -236,7 +311,7 @@ export default function AgentPlayground() {
                 <select
                   value={settings.permissionMode}
                   onChange={(e) => updateSettings({ ...settings, permissionMode: e.target.value as any })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                 >
                   <option value="default">default</option>
                   <option value="acceptEdits">acceptEdits</option>
@@ -253,7 +328,7 @@ export default function AgentPlayground() {
                   type="number"
                   value={settings.maxTurns}
                   onChange={(e) => updateSettings({ ...settings, maxTurns: parseInt(e.target.value) || 10 })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   min="1"
                   max="100"
                 />
@@ -267,7 +342,7 @@ export default function AgentPlayground() {
                   type="number"
                   value={settings.maxThinkingTokens}
                   onChange={(e) => updateSettings({ ...settings, maxThinkingTokens: parseInt(e.target.value) || 10000 })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   min="0"
                   step="1000"
                 />
@@ -281,7 +356,7 @@ export default function AgentPlayground() {
                   type="text"
                   value={settings.cwd}
                   onChange={(e) => updateSettings({ ...settings, cwd: e.target.value })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   placeholder="/path/to/project"
                 />
               </div>
@@ -294,7 +369,7 @@ export default function AgentPlayground() {
                   type="text"
                   value={settings.allowedTools}
                   onChange={(e) => updateSettings({ ...settings, allowedTools: e.target.value })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   placeholder="Bash,Edit,Read"
                 />
               </div>
@@ -307,7 +382,7 @@ export default function AgentPlayground() {
                   type="text"
                   value={settings.disallowedTools}
                   onChange={(e) => updateSettings({ ...settings, disallowedTools: e.target.value })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   placeholder="WebSearch,Bash"
                 />
               </div>
@@ -320,7 +395,7 @@ export default function AgentPlayground() {
                   type="text"
                   value={settings.systemPrompt}
                   onChange={(e) => updateSettings({ ...settings, systemPrompt: e.target.value })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   placeholder="You are a helpful assistant"
                 />
               </div>
@@ -333,7 +408,7 @@ export default function AgentPlayground() {
                   type="text"
                   value={process.env.ANTHROPIC_API_KEY || ''}
                   readOnly
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700"
                   placeholder="Not set"
                 />
               </div>
@@ -346,7 +421,7 @@ export default function AgentPlayground() {
                   type="text"
                   value={settings.env || ''}
                   onChange={(e) => updateSettings({ ...settings, env: e.target.value })}
-                  className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                   placeholder="sk-ant-..."
                 />
               </div>

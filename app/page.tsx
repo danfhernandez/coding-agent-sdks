@@ -322,12 +322,83 @@ export default function Home() {
 
       <div className="flex-1 flex overflow-hidden">
         <div className="max-w-7xl mx-auto px-8 py-8 flex gap-8 flex-1">
-          {/* Left 2/3 - Output and Chat */}
-          <div className="w-2/3 flex flex-col min-h-0">
-            <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Output</h3>
+          {/* Left column - Session Metadata */}
+          <div className="w-1/6 flex flex-col min-h-0">
+            <h2 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Session</h2>
+            <div className="space-y-3 text-xs overflow-auto">
+              {metadata && (
+                <>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      Auth Method
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.auth_method}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      API Key
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300 break-all">
+                      {metadata.api_key_prefix}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      Model
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.model}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      Sandbox Mode
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.sandbox_mode}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                      SDK Version
+                    </label>
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {metadata.sdk_version}
+                    </span>
+                  </div>
+                </>
+              )}
+              {threadId && (
+                <div>
+                  <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                    Thread ID
+                  </label>
+                  <span className="font-mono text-zinc-700 dark:text-zinc-300 break-all">
+                    {threadId}
+                  </span>
+                </div>
+              )}
+              {events.length > 0 && (
+                <div>
+                  <label className="block font-mono font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
+                    Events
+                  </label>
+                  <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                    {events.length}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Middle column - Output and Chat */}
+          <div className="w-1/2 flex flex-col min-h-0">
+            <h2 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Output</h2>
 
             {/* Output area - scrollable, takes remaining space */}
-            <div className="flex-1 overflow-auto mb-4 min-h-0">
+            <div className="flex-1 overflow-auto mb-4 min-h-0 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800">
             {error && (
               <Card className="p-6 mb-4 bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
                 <h2 className="text-lg font-semibold mb-2 text-red-900 dark:text-red-100">Error</h2>
@@ -335,60 +406,10 @@ export default function Home() {
               </Card>
             )}
 
-            {metadata && (
-              <Card className="p-4 mb-4 bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
-                <h2 className="text-sm font-semibold mb-3 text-blue-900 dark:text-blue-100">Session Metadata</h2>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <span className="font-mono text-zinc-600 dark:text-zinc-400">Auth Method:</span>
-                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.auth_method}</p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-zinc-600 dark:text-zinc-400">API Key:</span>
-                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5 truncate" title={metadata.api_key_prefix}>
-                      {metadata.api_key_prefix}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-zinc-600 dark:text-zinc-400">Model:</span>
-                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.model}</p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-zinc-600 dark:text-zinc-400">Sandbox Mode:</span>
-                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.sandbox_mode}</p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-zinc-600 dark:text-zinc-400">SDK Version:</span>
-                    <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5">{metadata.sdk_version}</p>
-                  </div>
-                  {threadId && (
-                    <div>
-                      <span className="font-mono text-zinc-600 dark:text-zinc-400">Thread ID:</span>
-                      <p className="font-mono text-blue-900 dark:text-blue-100 mt-0.5 truncate" title={threadId}>
-                        {threadId}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            )}
-
             {events.length > 0 && (
-              <div className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                    Raw Events ({events.length})
-                  </h2>
-                  {threadId && (
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                      Thread: {threadId}
-                    </span>
-                  )}
-                </div>
-                <pre className="bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 p-4 rounded-lg overflow-x-auto text-xs max-h-[600px] overflow-y-auto font-mono">
-                  {JSON.stringify(events, null, 2)}
-                </pre>
-              </div>
+              <pre className="text-zinc-900 dark:text-zinc-100 p-4 text-xs h-full font-mono whitespace-pre-wrap break-words">
+                {JSON.stringify(events, null, 2)}
+              </pre>
             )}
             </div>
 
@@ -425,7 +446,7 @@ export default function Home() {
 
           {/* Right 1/3 - Settings */}
           <div className="w-1/3 flex flex-col min-h-0">
-            <h3 className="text-sm font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Settings</h3>
+            <h2 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-50 flex-shrink-0">Settings</h2>
             <div className="space-y-4 overflow-auto flex-1">
             <div>
               <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
@@ -435,7 +456,7 @@ export default function Home() {
                 type="text"
                 value={settings.model}
                 onChange={(e) => updateSettings({ ...settings, model: e.target.value })}
-                className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                 placeholder="claude-sonnet-4-5"
               />
             </div>
@@ -447,7 +468,7 @@ export default function Home() {
               <select
                 value={settings.sandboxMode}
                 onChange={(e) => updateSettings({ ...settings, sandboxMode: e.target.value as any })}
-                className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
               >
                 <option value="read-only">read-only</option>
                 <option value="workspace-write">workspace-write</option>
