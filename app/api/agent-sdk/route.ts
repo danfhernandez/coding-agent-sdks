@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
-import { query } from "@anthropic-ai/claude-agent-sdk";
 
 export async function POST(request: NextRequest) {
+  const body = await request.json();
   const {
     prompt,
     model,
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     allowedTools,
     disallowedTools,
     env
-  } = await request.json();
+  } = body;
 
   if (!prompt) {
     return new Response(
@@ -30,6 +30,11 @@ export async function POST(request: NextRequest) {
         // Set API key if provided
         if (env) {
           process.env.ANTHROPIC_API_KEY = env;
+        }
+
+        // Check if API key is available
+        if (!process.env.ANTHROPIC_API_KEY) {
+          throw new Error("ANTHROPIC_API_KEY is not set. Please provide an API key in the settings.");
         }
 
         const options: any = {
@@ -58,14 +63,27 @@ export async function POST(request: NextRequest) {
 
         controller.enqueue(encoder.encode(JSON.stringify(metadata) + "\n"));
 
-        const result = query(prompt, options);
-        if (!result) {
-          throw new Error("Query function returned undefined. Check if ANTHROPIC_API_KEY is set.");
+        // Dynamic import to ensure API key is set before SDK initializes
+        const { query } = await import("@anthropic-ai/claude-agent-sdk");
+
+        let result;
+        try {
+          result = query({ prompt, options });
+        } catch (queryError) {
+          throw new Error(`Query function threw an error: ${queryError instanceof Error ? queryError.message : String(queryError)}`);
         }
 
-        for await (const message of result) {
-          const data = JSON.stringify(message) + "\n";
-          controller.enqueue(encoder.encode(data));
+        if (!result) {
+          throw new Error("Query function returned undefined. This may indicate an authentication issue or the API key doesn't have access to Claude Agent SDK.");
+        }
+
+        try {
+          for await (const message of result) {
+            const data = JSON.stringify(message) + "\n";
+            controller.enqueue(encoder.encode(data));
+          }
+        } catch (iterError) {
+          throw new Error(`Failed to iterate over SDK response: ${iterError instanceof Error ? iterError.message : 'Unknown error'}`);
         }
 
         controller.close();
