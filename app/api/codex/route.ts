@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { Codex } from "@openai/codex-sdk";
 
 export async function POST(request: NextRequest) {
-  const { prompt, model, sandboxMode, threadId, enableWebSearch, skipGitRepoCheck } = await request.json();
+  const { prompt, model, sandboxMode, threadId, enableWebSearch, skipGitRepoCheck, apiKey: requestApiKey } = await request.json();
 
   if (!prompt) {
     return new Response(
@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = requestApiKey || process.env.OPENAI_API_KEY;
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
