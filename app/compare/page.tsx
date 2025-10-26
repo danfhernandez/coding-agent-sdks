@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
-import { Settings, ArrowUp } from "lucide-react";
+import { Settings, ArrowUp, Sparkles } from "lucide-react";
 import { HeaderNav } from "@/components/header-nav";
 
 type CodexSettings = {
@@ -81,6 +81,9 @@ export default function ComparePage() {
   const [followUpLoading, setFollowUpLoading] = useState(false);
 
   const analysisContentRef = useRef<HTMLDivElement>(null);
+  const codexOutputRef = useRef<HTMLDivElement>(null);
+  const agentOutputRef = useRef<HTMLDivElement>(null);
+  const claudeCodeOutputRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to bottom when summary changes
   useEffect(() => {
@@ -88,6 +91,25 @@ export default function ComparePage() {
       analysisContentRef.current.scrollTop = analysisContentRef.current.scrollHeight;
     }
   }, [summary]);
+
+  // Auto-scroll SDK output areas
+  useEffect(() => {
+    if (codexOutputRef.current && codexOutput.messages.length > 0) {
+      codexOutputRef.current.scrollTop = codexOutputRef.current.scrollHeight;
+    }
+  }, [codexOutput.messages]);
+
+  useEffect(() => {
+    if (agentOutputRef.current && agentOutput.messages.length > 0) {
+      agentOutputRef.current.scrollTop = agentOutputRef.current.scrollHeight;
+    }
+  }, [agentOutput.messages]);
+
+  useEffect(() => {
+    if (claudeCodeOutputRef.current && claudeCodeOutput.messages.length > 0) {
+      claudeCodeOutputRef.current.scrollTop = claudeCodeOutputRef.current.scrollHeight;
+    }
+  }, [claudeCodeOutput.messages]);
 
   const [codexSettings, setCodexSettings] = useState<CodexSettings>(() => {
     if (typeof window !== "undefined") {
@@ -415,13 +437,14 @@ export default function ComparePage() {
 
       const decoder = new TextDecoder();
       let buffer = "";
+      const initialHeader = "# Initial Analysis\n\n";
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
-        setSummary(buffer);
+        setSummary(initialHeader + buffer);
       }
 
       setSummaryLoading(false);
@@ -452,7 +475,7 @@ export default function ComparePage() {
 
     try {
       // Add separator and question header before follow-up answer
-      setSummary(prev => prev + `\n\n---\n\n## ${question}\n\n`);
+      setSummary(prev => prev + `\n\n---\n\n# ${question}\n\n`);
 
       const res = await fetch("/api/analyze-differences", {
         method: "POST",
@@ -479,7 +502,7 @@ export default function ComparePage() {
 
       const decoder = new TextDecoder();
       let buffer = "";
-      const questionHeader = currentSummary + `\n\n---\n\n## ${question}\n\n`;
+      const questionHeader = currentSummary + `\n\n---\n\n# ${question}\n\n`;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -551,7 +574,7 @@ export default function ComparePage() {
                 <Settings className="w-4 h-4" />
               </Button>
             </div>
-            <div className="flex-1 overflow-auto border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-4">
+            <div ref={codexOutputRef} className="flex-1 overflow-auto border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-4">
               {codexOutput.error && (
                 <div className="text-red-600 dark:text-red-400 mb-2">
                   Error: {codexOutput.error}
@@ -587,7 +610,7 @@ export default function ComparePage() {
                 <Settings className="w-4 h-4" />
               </Button>
             </div>
-            <div className="flex-1 overflow-auto border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-4">
+            <div ref={agentOutputRef} className="flex-1 overflow-auto border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-4">
               {agentOutput.error && (
                 <div className="text-red-600 dark:text-red-400 mb-2">
                   Error: {agentOutput.error}
@@ -623,7 +646,7 @@ export default function ComparePage() {
                 <Settings className="w-4 h-4" />
               </Button>
             </div>
-            <div className="flex-1 overflow-auto border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-4">
+            <div ref={claudeCodeOutputRef} className="flex-1 overflow-auto border border-zinc-300 dark:border-zinc-700 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-4">
               {claudeCodeOutput.error && (
                 <div className="text-red-600 dark:text-red-400 mb-2">
                   Error: {claudeCodeOutput.error}
@@ -638,37 +661,73 @@ export default function ComparePage() {
           </div>
         </div>
 
-        {/* Analysis Button */}
-        {(summary || summaryLoading) && (
-          <div className="flex-shrink-0 flex justify-center">
-            <Button
-              onClick={() => setShowAnalysisModal(true)}
-              variant="outline"
-              size="sm"
-              disabled={summaryLoading}
-            >
-              {summaryLoading ? "Analyzing..." : "View Analysis"}
-            </Button>
-          </div>
-        )}
-
         {/* Shared Input */}
-        <form onSubmit={handleSubmit} className="flex-shrink-0">
-          <div className="relative">
-            <Textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Enter a prompt to test across all three SDKs..."
-              className="min-h-[100px] pr-24"
-              disabled={anyLoading}
-            />
-            <div className="absolute bottom-2 right-2">
-              <Button type="submit" size="sm" disabled={anyLoading || !prompt.trim()}>
-                {anyLoading ? "Running..." : <ArrowUp className="w-4 h-4" />}
+        <div className="flex-shrink-0 relative">
+          <form onSubmit={handleSubmit} className="mx-auto" style={{ maxWidth: '500px' }}>
+            <div className="relative">
+              <Textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (prompt.trim() && !anyLoading) {
+                      handleSubmit(e as any);
+                    }
+                  }
+                }}
+                placeholder="Enter a prompt to test across all three SDKs..."
+                className="min-h-[100px] pr-24"
+                disabled={anyLoading}
+              />
+              <div className="absolute bottom-2 right-2">
+                <Button type="submit" size="sm" disabled={anyLoading || !prompt.trim()}>
+                  {anyLoading ? (
+                    <div className="flex gap-0.5">
+                      <div className="w-1 h-1 bg-current rounded-full" style={{ animation: 'bounce 1.4s ease-in-out 0s infinite' }}></div>
+                      <div className="w-1 h-1 bg-current rounded-full" style={{ animation: 'bounce 1.4s ease-in-out 0.2s infinite' }}></div>
+                      <div className="w-1 h-1 bg-current rounded-full" style={{ animation: 'bounce 1.4s ease-in-out 0.4s infinite' }}></div>
+                      <style jsx>{`
+                        @keyframes bounce {
+                          0%, 80%, 100% {
+                            transform: translateY(0);
+                          }
+                          40% {
+                            transform: translateY(-4px);
+                          }
+                        }
+                      `}</style>
+                    </div>
+                  ) : (
+                    <ArrowUp className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+            </div>
+          </form>
+          {(summary || summaryLoading) && (
+            <div className="absolute bottom-2 right-0">
+              <Button
+                onClick={() => setShowAnalysisModal(true)}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-1.5"
+              >
+                {summaryLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-zinc-400 border-t-transparent"></div>
+                    <span>Analyzing...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Analysis</span>
+                  </>
+                )}
               </Button>
             </div>
-          </div>
-        </form>
+          )}
+        </div>
       </div>
 
       {/* Settings Modals */}
@@ -923,9 +982,17 @@ export default function ComparePage() {
           <div className="bg-white dark:bg-zinc-900 rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             {/* Fixed Header */}
             <div className="flex items-center justify-between p-6 pb-4 border-b border-zinc-300 dark:border-zinc-700">
-              <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-                SDK Comparison Analysis
-              </h3>
+              <div className="flex items-center gap-3">
+                <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+                  SDK Comparison Analysis
+                </h3>
+                {summaryLoading && (
+                  <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 text-sm">
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-zinc-400 border-t-transparent"></div>
+                    <span>Analyzing...</span>
+                  </div>
+                )}
+              </div>
               <div className="flex gap-2">
                 <Button
                   onClick={() => setShowRawMarkdown(!showRawMarkdown)}
@@ -957,12 +1024,6 @@ export default function ComparePage() {
                 </div>
               )}
 
-              {summaryLoading && (
-                <div className="text-zinc-600 dark:text-zinc-400 text-center py-8">
-                  Analyzing differences...
-                </div>
-              )}
-
               {summary && (
                 <div>
                   {showRawMarkdown ? (
@@ -975,16 +1036,17 @@ export default function ComparePage() {
                         remarkPlugins={[remarkGfm]}
                         rehypePlugins={[rehypeRaw]}
                         components={{
+                          h1: ({node, ...props}) => <h1 className="text-lg font-bold mt-6 mb-3 text-zinc-900 dark:text-zinc-50 first:mt-0" {...props} />,
                           h2: ({node, ...props}) => <h2 className="text-base font-bold mt-4 mb-2 text-zinc-900 dark:text-zinc-50" {...props} />,
                           h3: ({node, ...props}) => <h3 className="text-sm font-semibold mt-3 mb-2 text-zinc-900 dark:text-zinc-50" {...props} />,
-                          ul: ({node, ...props}) => <ul className="list-disc list-inside mb-3 space-y-1 ml-3 text-sm" {...props} />,
-                          ol: ({node, ...props}) => <ol className="list-decimal list-inside mb-3 space-y-1 ml-3 text-sm" {...props} />,
-                          li: ({node, ...props}) => <li className="ml-2 text-sm" {...props} />,
+                          ul: ({node, ...props}) => <ul className="list-disc list-outside mb-3 space-y-1 ml-5 text-sm" {...props} />,
+                          ol: ({node, ...props}) => <ol className="list-decimal list-outside mb-3 space-y-1 ml-5 text-sm" {...props} />,
+                          li: ({node, ...props}) => <li className="text-sm" {...props} />,
                           p: ({node, ...props}) => <p className="mb-3 text-sm leading-relaxed" {...props} />,
                           strong: ({node, ...props}) => <strong className="font-semibold text-zinc-900 dark:text-zinc-50" {...props} />,
                           code: ({node, inline, ...props}: any) =>
                             inline ?
-                              <code className="bg-zinc-200 dark:bg-zinc-700 px-1 py-0.5 rounded text-xs font-mono" {...props} /> :
+                              <code className="inline bg-zinc-200 dark:bg-zinc-700 px-1 py-0.5 rounded text-xs font-mono" {...props} /> :
                               <code className="block bg-zinc-200 dark:bg-zinc-700 p-2 rounded text-xs font-mono overflow-x-auto mb-3" {...props} />,
                           table: ({node, ...props}) => <table className="w-full border-collapse mb-3 text-sm" {...props} />,
                           th: ({node, ...props}) => <th className="border border-zinc-300 dark:border-zinc-600 px-2 py-1 bg-zinc-100 dark:bg-zinc-700 font-semibold text-left text-sm" {...props} />,

@@ -63,7 +63,7 @@ export function HeaderNav({ currentSDK }: HeaderNavProps) {
 
   return (
     <header className="sticky top-0 z-10 w-full border-b border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900">
-      <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+      <div className="w-full px-8 py-4 flex items-center justify-between">
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setIsOpen(!isOpen)}
