@@ -1,0 +1,6 @@
+"""Factorial package."""
+
+from .core import factorial
+
+__all__ = ["factorial"]
+
