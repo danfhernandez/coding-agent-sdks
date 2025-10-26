@@ -1,5 +1,4 @@
 import { NextRequest } from "next/server";
-import { query } from "@anthropic-ai/claude-agent-sdk";
 
 export async function POST(request: NextRequest) {
   const {
@@ -32,6 +31,11 @@ export async function POST(request: NextRequest) {
           process.env.ANTHROPIC_API_KEY = env;
         }
 
+        // Check if API key is available
+        if (!process.env.ANTHROPIC_API_KEY) {
+          throw new Error("ANTHROPIC_API_KEY is not set. Please provide an API key in the settings.");
+        }
+
         const options: any = {
           model: model || "claude-sonnet-4-5",
           maxTurns: maxTurns || 10,
@@ -41,7 +45,7 @@ export async function POST(request: NextRequest) {
 
         if (resume) options.resume = resume;
         if (maxThinkingTokens) options.maxThinkingTokens = maxThinkingTokens;
-        if (systemPrompt) options.systemPrompt = systemPrompt;
+        if (systemPrompt) options.customSystemPrompt = systemPrompt;
         if (cwd) options.cwd = cwd;
         if (allowedTools) options.allowedTools = allowedTools.split(',').map((t: string) => t.trim()).filter(Boolean);
         if (disallowedTools) options.disallowedTools = disallowedTools.split(',').map((t: string) => t.trim()).filter(Boolean);
@@ -58,7 +62,10 @@ export async function POST(request: NextRequest) {
 
         controller.enqueue(encoder.encode(JSON.stringify(metadata) + "\n"));
 
-        const result = query(prompt, options);
+        // Dynamic import to ensure API key is set before SDK initializes
+        const { query } = await import("@anthropic-ai/claude-agent-sdk");
+
+        const result = query({ prompt, options });
         if (!result) {
           throw new Error("Query function returned undefined. Check if ANTHROPIC_API_KEY is set.");
         }
