@@ -498,7 +498,7 @@ export default function Home() {
                 type="text"
                 value={process.env.OPENAI_API_KEY || ''}
                 readOnly
-                className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700"
+                className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700"
                 placeholder="Not set"
               />
             </div>
@@ -511,7 +511,7 @@ export default function Home() {
                 type="text"
                 value={settings.env || ''}
                 onChange={(e) => updateSettings({ ...settings, env: e.target.value })}
-                className="w-full px-3 py-1.5 text-sm font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
                 placeholder="sk-..."
               />
             </div>
