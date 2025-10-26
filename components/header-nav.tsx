@@ -59,10 +59,11 @@ export function HeaderNav({ currentSDK }: HeaderNavProps) {
 
   const isPlayground = pathname === config.playgroundPath;
   const isDocs = pathname === config.docsPath;
+  const isCompare = pathname === "/compare";
 
   return (
     <header className="sticky top-0 z-10 w-full border-b border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900">
-      <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+      <div className="w-full px-8 py-4 flex items-center justify-between">
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -115,6 +116,16 @@ export function HeaderNav({ currentSDK }: HeaderNavProps) {
             }`}
           >
             Docs
+          </Link>
+          <Link
+            href="/compare"
+            className={`text-sm pb-1 border-b-2 transition-colors ${
+              isCompare
+                ? "border-zinc-900 dark:border-zinc-50 text-zinc-900 dark:text-zinc-50"
+                : "border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50"
+            }`}
+          >
+            Compare
           </Link>
         </nav>
       </div>

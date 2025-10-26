@@ -80,6 +80,9 @@ export default function DocsPage() {
 
           {/* Content */}
           <div className="markdown-content flex-1">
+            <div className="mb-8 pb-6 border-b border-zinc-200 dark:border-zinc-800">
+              <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">Codex SDK</h1>
+            </div>
             <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
