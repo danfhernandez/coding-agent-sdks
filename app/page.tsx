@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -162,6 +162,16 @@ const getItemTypeIcon = (itemType: string): string => {
   }
 };
 
+const SECRET_SEQUENCE = ["p", "a", "r", "t", "y"];
+
+const CONFETTI_TEMPLATE = Array.from({ length: 24 }, (_, index) => ({
+  id: index,
+  left: (index * 9) % 100,
+  delay: (index % 8) * 0.2,
+  duration: 3.5 + (index % 5) * 0.6,
+  color: ["bg-sky-400", "bg-fuchsia-400", "bg-amber-300", "bg-emerald-400"][index % 4],
+}));
+
 type Settings = {
   model: string;
   sandboxMode: "read-only" | "workspace-write" | "danger-full-access";
@@ -181,6 +191,9 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [conversationHistory, setConversationHistory] = useState<Array<{ prompt: string; response: string }>>([]);
   const outputRef = useRef<HTMLDivElement>(null);
+  const [celebrating, setCelebrating] = useState(false);
+  const secretProgressRef = useRef(0);
+  const confettiPieces = useMemo(() => CONFETTI_TEMPLATE, []);
   const [settings, setSettings] = useState<Settings>(() => {
     // Load from localStorage on mount
     if (typeof window !== "undefined") {
@@ -215,6 +228,38 @@ export default function Home() {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
   }, [events]);
+
+  useEffect(() => {
+    const handleSecretKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      const expected = SECRET_SEQUENCE[secretProgressRef.current];
+
+      if (key === expected) {
+        secretProgressRef.current += 1;
+        if (secretProgressRef.current === SECRET_SEQUENCE.length) {
+          secretProgressRef.current = 0;
+          setCelebrating(true);
+        }
+        return;
+      }
+
+      secretProgressRef.current = key === SECRET_SEQUENCE[0] ? 1 : 0;
+    };
+
+    window.addEventListener("keydown", handleSecretKey);
+    return () => window.removeEventListener("keydown", handleSecretKey);
+  }, []);
+
+  useEffect(() => {
+    if (!celebrating) return undefined;
+    const timeoutId = window.setTimeout(() => setCelebrating(false), 6000);
+    return () => window.clearTimeout(timeoutId);
+  }, [celebrating]);
 
   const handleNewConversation = () => {
     setThreadId(null);
@@ -325,7 +370,32 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-white dark:bg-zinc-900">
+    <div className="relative flex flex-col h-screen overflow-hidden bg-white dark:bg-zinc-900">
+      {celebrating && (
+        <div className="pointer-events-none absolute inset-0 z-50">
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-200/40 via-transparent to-sky-200/50 backdrop-blur-[2px] dark:from-fuchsia-600/30 dark:via-transparent dark:to-sky-500/40" />
+          <div className="secret-confetti absolute inset-0">
+            {confettiPieces.map((piece) => (
+              <span
+                key={piece.id}
+                className={`${piece.color} hidden h-8 w-2 rounded-full sm:block`}
+                style={{
+                  left: `${piece.left}%`,
+                  animationDelay: `${piece.delay}s`,
+                  animationDuration: `${piece.duration}s`,
+                }}
+              />
+            ))}
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex items-center gap-2 rounded-3xl border border-amber-300/60 bg-white/85 px-6 py-4 text-4xl font-semibold text-amber-600 shadow-lg shadow-amber-200/40 backdrop-blur-md dark:border-fuchsia-400/40 dark:bg-zinc-900/80 dark:text-fuchsia-200 dark:shadow-fuchsia-600/30">
+              <span aria-hidden="true">🎉</span>
+              <span className="tracking-wide">Party Mode</span>
+              <span aria-hidden="true">🎉</span>
+            </div>
+          </div>
+        </div>
+      )}
       <HeaderNav currentSDK="codex" />
 
       <div className="flex-1 flex overflow-hidden">
