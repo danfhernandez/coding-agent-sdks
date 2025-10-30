@@ -131,6 +131,20 @@ type Metadata = {
   sdk_version: string;
 };
 
+type FunMoment = {
+  emoji: string;
+  message: string;
+};
+
+const funMoments: FunMoment[] = [
+  { emoji: "🪄", message: "Ask your agent for a plot twist—it secretly loves cliffhangers." },
+  { emoji: "🎧", message: "Pair-programming playlist idea: the gentle hum of cooling fans." },
+  { emoji: "🧪", message: "Run that test suite! The anticipation is half the fun." },
+  { emoji: "🛶", message: "If the repo feels like a swamp, ship a lily pad-sized refactor." },
+  { emoji: "🍉", message: "Commit messages taste better when they're juicy and descriptive." },
+  { emoji: "🪁", message: "Let a tiny experiment catch the breeze—you might discover lift." },
+];
+
 // Helper functions for event visualization
 const getEventColor = (eventType: string): string => {
   if (eventType.startsWith("thread.")) return "bg-purple-100 dark:bg-purple-900 border-purple-300 dark:border-purple-700";
@@ -180,6 +194,7 @@ export default function Home() {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [conversationHistory, setConversationHistory] = useState<Array<{ prompt: string; response: string }>>([]);
+  const [funMoment, setFunMoment] = useState<FunMoment>(() => funMoments[Math.floor(Math.random() * funMoments.length)]);
   const outputRef = useRef<HTMLDivElement>(null);
   const [settings, setSettings] = useState<Settings>(() => {
     // Load from localStorage on mount
@@ -215,6 +230,14 @@ export default function Home() {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
   }, [events]);
+
+  const shuffleFunMoment = () => {
+    setFunMoment((current) => {
+      const pool = funMoments.filter((moment) => moment !== current);
+      const next = pool[Math.floor(Math.random() * pool.length)] ?? funMoments[0];
+      return next;
+    });
+  };
 
   const handleNewConversation = () => {
     setThreadId(null);
@@ -459,18 +482,36 @@ export default function Home() {
               <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">Codex SDK v0.49.0</p>
             </div>
             <div className="space-y-4 overflow-auto flex-1">
-            <div>
-              <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
-                model
-              </label>
-              <input
-                type="text"
-                value={settings.model}
-                onChange={(e) => updateSettings({ ...settings, model: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
-                placeholder="claude-sonnet-4-5"
-              />
-            </div>
+              <Card className="p-4 bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
+                <div className="flex items-start gap-3">
+                  <span className="text-2xl" aria-hidden="true">{funMoment.emoji}</span>
+                  <div className="flex-1">
+                    <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-100">Little Joy Ride</h3>
+                    <p className="text-xs text-amber-700 dark:text-amber-200 mt-1">{funMoment.message}</p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="mt-3"
+                  onClick={shuffleFunMoment}
+                  aria-label="Shuffle fun moment"
+                >
+                  Shuffle another!
+                </Button>
+              </Card>
+              <div>
+                <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
+                  model
+                </label>
+                <input
+                  type="text"
+                  value={settings.model}
+                  onChange={(e) => updateSettings({ ...settings, model: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs font-mono border rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700"
+                  placeholder="claude-sonnet-4-5"
+                />
+              </div>
 
             <div>
               <label className="block text-xs font-mono mb-1 text-zinc-600 dark:text-zinc-400">
