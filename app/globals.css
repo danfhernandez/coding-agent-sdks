@@ -120,3 +120,27 @@
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes secret-confetti-fall {
+  0% {
+    transform: translate3d(0, -15%, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 115vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.secret-confetti span {
+  position: absolute;
+  top: -10%;
+  animation-name: secret-confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  opacity: 0;
+  transform-origin: center;
+}
