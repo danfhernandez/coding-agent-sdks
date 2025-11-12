@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
           api_key_prefix: apiKeyDisplay,
           model: finalModel ,
           sandbox_mode: sandboxMode || "default (workspace-write)",
-          sdk_version: "0.49.0",
+          sdk_version: "0.58.0-alpha.4",
           continuing: !!threadId,
         };
 
